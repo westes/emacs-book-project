@@ -88,3 +88,7 @@ It is a worked example of what Emacs is good for: one readable file of about
 six hundred lines, specific to one way of working, that adds navigation,
 building and counting to a folder of text, with no dependencies beyond Emacs
 itself.
+
+## License
+
+GNU General Public License, version 3 or later. See `LICENSE`.

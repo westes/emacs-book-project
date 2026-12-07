@@ -17,6 +17,13 @@ Nothing else is required: no project file, no marker. Because of that, a book is
 automatically a `project.el` project, so `C-x p p`, `C-x p f`, `C-x p b`,
 `C-x p k` and the rest work in it with no setup.
 
+## Pieces from elsewhere
+
+A manifest line can be a path to a file in another folder or another book. When
+you reach that file with these commands, its buffer stays with the book you came
+from, so next, previous, assemble and build act on that book. Opened on its own,
+it belongs to its own book.
+
 ## Commands
 
 All under `C-c m` by default (`book-command-prefix`):

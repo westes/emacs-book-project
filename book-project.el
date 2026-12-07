@@ -200,8 +200,15 @@ The wrap width is the buffer's `fill-column'."
                book-manifest-files)))
     (when root (file-name-as-directory (expand-file-name root)))))
 
+;; A manifest may list a file that lives elsewhere, even in another book.
+;; Such a buffer remembers which book it was reached from.
+(defvar-local book--home nil
+  "Root of the book this buffer was visited from, if not its own.")
+(put 'book--home 'permanent-local t)
+
 (defun book--require-root ()
-  (or (book-root)
+  (or book--home
+      (book-root)
       (user-error "Not inside a book (no %s found)"
                   (string-join book-manifest-files " or "))))
 
@@ -379,6 +386,17 @@ For example \"Part 2: Title, Chapter 11: Title\"."
 
 ;;;; Navigation
 
+;; Both are defined with the minor mode, below.
+(defvar book-mode)
+
+(defun book--visit (path root)
+  "Visit PATH as part of the book at ROOT."
+  (find-file path)
+  (setq book--home (unless (equal (book-root) root) root))
+  ;; An outside file need not be in any book of its own.
+  (when (and book--home (not book-mode))
+    (book-mode 1)))
+
 ;; Candidates start with the part, so match anywhere in the text: typing
 ;; "Chapter 11" finds the chapter without typing its part first.
 (setf (alist-get 'book-chapter completion-category-defaults)
@@ -401,7 +419,7 @@ For example \"Part 2: Title, Chapter 11: Title\"."
          (chapters (book--chapters root))
          (cands (mapcar (lambda (c) (cons (book--display c) c)) chapters))
          (choice (completing-read "Chapter: " (book--ordered-table cands) nil t)))
-    (find-file (plist-get (cdr (assoc choice cands)) :path))))
+    (book--visit (plist-get (cdr (assoc choice cands)) :path) root)))
 
 (defun book--current-index (chapters)
   (let ((here (and buffer-file-name (file-truename buffer-file-name))))
@@ -416,7 +434,7 @@ For example \"Part 2: Title, Chapter 11: Title\"."
     (let ((j (+ i delta)))
       (cond ((< j 0) (user-error "This is the first chapter"))
             ((>= j (length chapters)) (user-error "This is the last chapter"))
-            (t (find-file (plist-get (nth j chapters) :path))
+            (t (book--visit (plist-get (nth j chapters) :path) root)
                (message "%s" (book--display (nth j chapters))))))))
 
 ;;;###autoload
@@ -452,7 +470,7 @@ For example \"Part 2: Title, Chapter 11: Title\"."
            (path (expand-file-name file (book--source-dir root))))
       (unless (file-exists-p path)
         (user-error "No such file: %s" path))
-      (find-file path))))
+      (book--visit path root))))
 
 ;;;###autoload
 (defun book-visit-section ()

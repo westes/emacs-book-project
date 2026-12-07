@@ -59,5 +59,26 @@
     (insert "# Title\n\nOne two three.\n")
     (should (= (book-word-count-plain) 4))))
 
+(ert-deftest book-project-outside-piece-stays-in-the-book-it-came-from ()
+  (book-test-with-book "a.md\n"
+    (let ((other root))
+      (book-test-with-book (format "%schapters/a.md\nb.md\n" other)
+        (unwind-protect
+            (save-window-excursion
+              (book--visit (expand-file-name "chapters/b.md" root) root)
+              (should-not book--home)
+              (book-previous-chapter)
+              (should (equal buffer-file-name
+                             (expand-file-name "chapters/a.md" other)))
+              (should (equal (book--require-root) root))
+              (book-next-chapter)
+              (should (equal buffer-file-name
+                             (expand-file-name "chapters/b.md" root)))
+              ;; reached from its own book, the piece belongs to it again
+              (book--visit (expand-file-name "chapters/a.md" other) other)
+              (should (equal (book--require-root) other)))
+          (dolist (b (buffer-list))
+            (when (buffer-file-name b) (kill-buffer b))))))))
+
 (provide 'book-project-test)
 ;;; book-project-test.el ends here
